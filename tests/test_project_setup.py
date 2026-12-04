@@ -33,3 +33,41 @@ def test_vehicle_waiting_time():
     intersection.add_vehicle("north", vehicle)
     intersection.advance_time(5)
     assert vehicle.waiting_time == 5
+
+from traffic_system import SignalController
+
+
+def test_signal_starts_with_north_south_green():
+    signal = SignalController()
+    assert signal.current_phase == "north_south_green"
+    assert signal.remaining_seconds == 30
+
+
+def test_signal_changes_to_yellow_after_30_seconds():
+    signal = SignalController()
+    signal.advance_time(30)
+    assert signal.current_phase == "north_south_yellow"
+    assert signal.remaining_seconds == 5
+
+
+def test_signal_changes_to_east_west_green():
+    signal = SignalController()
+    signal.advance_time(35)
+    assert signal.current_phase == "east_west_green"
+    assert signal.remaining_seconds == 30
+
+
+def test_signal_completes_full_cycle():
+    signal = SignalController()
+    signal.advance_time(70)
+    assert signal.current_phase == "north_south_green"
+    assert signal.remaining_seconds == 30
+
+
+def test_signal_rejects_invalid_time():
+    import pytest
+
+    signal = SignalController()
+
+    with pytest.raises(ValueError):
+        signal.advance_time(0)
