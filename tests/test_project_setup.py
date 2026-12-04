@@ -137,3 +137,48 @@ def test_metrics_reject_invalid_throughput():
 
     with pytest.raises(ValueError):
         metrics.record_processed_vehicle(0)
+
+from traffic_system import TrafficSimulation
+
+
+def test_simulation_processes_vehicles_on_green_signal():
+    simulation = TrafficSimulation()
+
+    simulation.intersection.add_vehicle("north", Vehicle("CAR-001"))
+    simulation.intersection.add_vehicle("south", Vehicle("CAR-002"))
+    simulation.intersection.add_vehicle("east", Vehicle("CAR-003"))
+
+    simulation.step()
+
+    assert simulation.metrics.get_throughput() == 2
+    assert simulation.intersection.get_queue_count("north") == 0
+    assert simulation.intersection.get_queue_count("south") == 0
+    assert simulation.intersection.get_queue_count("east") == 1
+
+
+def test_simulation_increases_waiting_time():
+    simulation = TrafficSimulation()
+
+    vehicle = Vehicle("CAR-001")
+    simulation.intersection.add_vehicle("east", vehicle)
+
+    simulation.step()
+
+    assert vehicle.waiting_time == 1
+
+
+def test_simulation_advances_signal():
+    simulation = TrafficSimulation()
+
+    simulation.step(30)
+
+    assert simulation.signal_controller.current_phase == "north_south_yellow"
+
+
+def test_simulation_rejects_invalid_time():
+    import pytest
+
+    simulation = TrafficSimulation()
+
+    with pytest.raises(ValueError):
+        simulation.step(0)
