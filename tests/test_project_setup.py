@@ -71,3 +71,69 @@ def test_signal_rejects_invalid_time():
 
     with pytest.raises(ValueError):
         signal.advance_time(0)
+
+from traffic_system import TrafficMetrics
+
+
+def test_metrics_vehicle_count():
+    intersection = Intersection()
+    intersection.add_vehicle("north", Vehicle("CAR-001"))
+    intersection.add_vehicle("south", Vehicle("CAR-002"))
+
+    metrics = TrafficMetrics(intersection)
+
+    assert metrics.get_vehicle_count() == 2
+
+
+def test_metrics_direction_counts():
+    intersection = Intersection()
+    intersection.add_vehicle("north", Vehicle("CAR-001"))
+    intersection.add_vehicle("east", Vehicle("CAR-002"))
+
+    metrics = TrafficMetrics(intersection)
+
+    assert metrics.get_direction_counts() == {
+        "north": 1,
+        "south": 0,
+        "east": 1,
+        "west": 0,
+    }
+
+
+def test_metrics_average_waiting_time():
+    intersection = Intersection()
+    first = Vehicle("CAR-001")
+    second = Vehicle("CAR-002")
+
+    first.wait(10)
+    second.wait(20)
+
+    intersection.add_vehicle("north", first)
+    intersection.add_vehicle("south", second)
+
+    metrics = TrafficMetrics(intersection)
+
+    assert metrics.get_average_waiting_time() == 15.0
+
+
+def test_metrics_empty_average_waiting_time():
+    metrics = TrafficMetrics(Intersection())
+
+    assert metrics.get_average_waiting_time() == 0.0
+
+
+def test_metrics_throughput():
+    metrics = TrafficMetrics(Intersection())
+    metrics.record_processed_vehicle()
+    metrics.record_processed_vehicle(2)
+
+    assert metrics.get_throughput() == 3
+
+
+def test_metrics_reject_invalid_throughput():
+    import pytest
+
+    metrics = TrafficMetrics(Intersection())
+
+    with pytest.raises(ValueError):
+        metrics.record_processed_vehicle(0)
