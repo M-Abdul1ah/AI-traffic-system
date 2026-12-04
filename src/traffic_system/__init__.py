@@ -2,6 +2,8 @@
 from .signals import SignalController
 from .metrics import TrafficMetrics
 from .simulation import TrafficSimulation
+from .detection_models import VehicleDetection
+from .density import DensityEstimator, TrafficDensity
 
 __all__ = [
     "Vehicle",
@@ -9,4 +11,7 @@ __all__ = [
     "SignalController",
     "TrafficMetrics",
     "TrafficSimulation",
+    "VehicleDetection",
+    "DensityEstimator",
+    "TrafficDensity",
 ]
