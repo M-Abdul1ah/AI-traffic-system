@@ -1,12 +1,18 @@
-﻿from .models import Intersection
+﻿from typing import Any
+
+from .models import Intersection
 from .signals import SignalController
 from .metrics import TrafficMetrics
 
 
 class TrafficSimulation:
-    def __init__(self):
-        self.intersection = Intersection()
-        self.signal_controller = SignalController()
+    def __init__(
+        self,
+        intersection: Intersection | None = None,
+        signal_controller: Any | None = None,
+    ):
+        self.intersection = intersection or Intersection()
+        self.signal_controller = signal_controller or SignalController()
         self.metrics = TrafficMetrics(self.intersection)
 
     def step(self, seconds: int = 1) -> None:

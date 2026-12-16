@@ -9,29 +9,29 @@ The project will prioritize learning, reproducible experiments, safety, and deve
 
 ## V0 — Foundation and First Working Prototype
 
-- [ ] V0.1 — Document project scope and milestones.
-- [ ] V0.2 — Establish a clean Python project structure.
-- [ ] V0.3 — Set up a virtual environment and development dependencies.
-- [ ] V0.4 — Build a minimal, testable traffic simulation.
-- [ ] V0.5 — Implement a fixed-time traffic signal baseline.
-- [ ] V0.6 — Add basic vehicle counts and waiting-time metrics.
-- [ ] V0.7 — Add automated tests and document how to run the prototype.
+- [x] V0.1 — Document project scope and milestones.
+- [x] V0.2 — Establish a clean Python project structure.
+- [x] V0.3 — Set up a virtual environment and development dependencies.
+- [x] V0.4 — Build a minimal, testable traffic simulation.
+- [x] V0.5 — Implement a fixed-time traffic signal baseline.
+- [x] V0.6 — Add basic vehicle counts and waiting-time metrics.
+- [x] V0.7 — Add automated tests and document how to run the prototype.
 
 **V0 completion criteria:** A reproducible local prototype that simulates traffic, operates traffic signals, records basic metrics, and passes its tests.
 
 ## V1 — Traffic Detection
 
-- [ ] Process recorded traffic videos.
-- [ ] Integrate vehicle detection using a suitable pretrained model.
-- [ ] Estimate vehicle counts and traffic density.
+- [x] Process recorded traffic videos.
+- [x] Integrate vehicle detection using a suitable pretrained model.
+- [x] Estimate vehicle counts and traffic density.
 - [ ] Evaluate detection performance on sample videos.
 
 ## V2 — Adaptive Traffic Signals
 
-- [ ] Develop a rule-based adaptive signal controller.
-- [ ] Compare it with the fixed-time baseline.
-- [ ] Measure waiting time, throughput, and queue length.
-- [ ] Evaluate different traffic-demand scenarios.
+- [x] Develop a rule-based adaptive signal controller.
+- [x] Compare it with the fixed-time baseline.
+- [x] Measure waiting time, throughput, and queue length.
+- [x] Evaluate different traffic-demand scenarios.
 
 ## V3 — Monitoring Dashboard
 
