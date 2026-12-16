@@ -35,9 +35,9 @@ The project will prioritize learning, reproducible experiments, safety, and deve
 
 ## V3 — Monitoring Dashboard
 
-- [ ] Create a basic traffic monitoring interface.
-- [ ] Display traffic conditions and signal states.
-- [ ] Connect the interface to the simulation or backend.
+- [x] Create a basic traffic monitoring interface.
+- [x] Display traffic conditions and signal states.
+- [x] Connect the interface to the simulation or backend.
 
 ## V4 — Experiments and AI Improvements
 
