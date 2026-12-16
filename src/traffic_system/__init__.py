@@ -13,6 +13,7 @@ from .scenarios import (
     compare_controllers,
     run_scenario,
 )
+from .corridor import CorridorSimulation
 
 __all__ = [
     "Vehicle",
@@ -32,4 +33,5 @@ __all__ = [
     "DEFAULT_SCENARIOS",
     "run_scenario",
     "compare_controllers",
+    "CorridorSimulation",
 ]

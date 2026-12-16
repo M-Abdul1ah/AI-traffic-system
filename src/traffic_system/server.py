@@ -1,17 +1,32 @@
 """Lightweight HTTP API server for the AI Traffic System dashboard."""
 
+import base64
+from collections import Counter
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+from pathlib import Path
+import tempfile
 import threading
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from .adaptive import AdaptiveSignalController
+from .corridor import CorridorSimulation
+from .density import DensityEstimator, TrafficDensity
+from .detection import VehicleDetector
 from .models import DIRECTIONS, Intersection, Vehicle
 from .scenarios import DEFAULT_SCENARIOS, compare_controllers
 from .signals import SignalController
 from .simulation import TrafficSimulation
+
+
+def _recommended_green_seconds(density: TrafficDensity) -> int:
+    if density is TrafficDensity.LOW:
+        return 15
+    if density is TrafficDensity.MODERATE:
+        return 30
+    return 45
 
 
 class SimulationSession:
@@ -21,13 +36,17 @@ class SimulationSession:
         self,
         mode: str = "adaptive",
         scenario_name: str = "imbalanced_east_west",
+        detector: VehicleDetector | None = None,
     ) -> None:
         self._lock = threading.Lock()
         self.mode = mode
         self.scenario_name = scenario_name
         self.elapsed_seconds = 0
         self._vehicle_seq = 0
+        self.detector = detector
+        self.density_estimator = DensityEstimator()
         self.simulation = self._build_simulation(mode, scenario_name)
+        self.corridor = CorridorSimulation(num_junctions=3)
 
     def _build_simulation(
         self, mode: str, scenario_name: str
@@ -105,6 +124,103 @@ class SimulationSession:
         with self._lock:
             return self._snapshot()
 
+    def get_corridor_state(self) -> dict[str, Any]:
+        with self._lock:
+            return self.corridor.get_snapshot()
+
+    def step_corridor(self, seconds: int = 1) -> dict[str, Any]:
+        with self._lock:
+            self.corridor.step(seconds)
+            return self.corridor.get_snapshot()
+
+    def set_corridor_emergency(
+        self, active: bool, axis: str = "east_west"
+    ) -> dict[str, Any]:
+        with self._lock:
+            if active:
+                self.corridor.trigger_emergency(axis=axis)
+            else:
+                self.corridor.clear_emergency()
+            return self.corridor.get_snapshot()
+
+    def reset_corridor(self) -> dict[str, Any]:
+        with self._lock:
+            self.corridor = CorridorSimulation(num_junctions=3)
+            return self.corridor.get_snapshot()
+
+    def analyze_detection(
+        self,
+        image_base64: str | None = None,
+        vehicle_count: int | None = None,
+        direction: str = "east",
+        apply_to_simulation: bool = False,
+    ) -> dict[str, Any]:
+        if direction not in DIRECTIONS:
+            raise ValueError(f"Invalid direction: {direction}")
+
+        detections_payload: list[dict[str, Any]] = []
+        class_counts: dict[str, int] = {}
+        backend_used = "count_estimator"
+
+        if image_base64 is not None:
+            detector = self._get_or_create_detector()
+            raw_b64 = (
+                image_base64.split(",", 1)[1]
+                if "," in image_base64
+                else image_base64
+            )
+            image_bytes = base64.b64decode(raw_b64)
+            with tempfile.NamedTemporaryFile(
+                suffix=".jpg", delete=False
+            ) as tmp_file:
+                tmp_file.write(image_bytes)
+                tmp_path = Path(tmp_file.name)
+            try:
+                detections = detector.detect(tmp_path)
+            finally:
+                tmp_path.unlink(missing_ok=True)
+
+            vehicle_count = len(detections)
+            class_counts = dict(Counter(d.class_name for d in detections))
+            detections_payload = [
+                {
+                    "class_name": d.class_name,
+                    "confidence": round(d.confidence, 3),
+                    "bounding_box": list(d.bounding_box),
+                }
+                for d in detections
+            ]
+            backend_used = "yolo"
+        elif vehicle_count is None:
+            raise ValueError(
+                "Provide either image_base64 or vehicle_count."
+            )
+
+        if vehicle_count < 0:
+            raise ValueError("vehicle_count must be non-negative.")
+
+        density = self.density_estimator.estimate(vehicle_count)
+        recommended_green = _recommended_green_seconds(density)
+
+        if apply_to_simulation and vehicle_count > 0:
+            self.add_vehicles(direction, vehicle_count)
+
+        return {
+            "direction": direction,
+            "vehicle_count": vehicle_count,
+            "density": density.value,
+            "recommended_green_seconds": recommended_green,
+            "class_counts": class_counts,
+            "detections": detections_payload,
+            "detector_backend": backend_used,
+            "applied_to_simulation": apply_to_simulation,
+        }
+
+    def _get_or_create_detector(self) -> VehicleDetector:
+        if self.detector is None:
+            self.detector = VehicleDetector()
+        return self.detector
+
     def _snapshot(self) -> dict[str, Any]:
         metrics = self.simulation.metrics
         controller = self.simulation.signal_controller
@@ -163,6 +279,8 @@ def make_handler(session: SimulationSession) -> type[BaseHTTPRequestHandler]:
                 self._send_json(200, {"status": "ok"})
             elif parsed.path == "/api/state":
                 self._send_json(200, session.get_state())
+            elif parsed.path == "/api/corridor":
+                self._send_json(200, session.get_corridor_state())
             elif parsed.path == "/api/compare":
                 query = parse_qs(parsed.query)
                 scenario_name = query.get(
@@ -204,8 +322,31 @@ def make_handler(session: SimulationSession) -> type[BaseHTTPRequestHandler]:
                     self._send_json(
                         200, session.add_vehicles(direction, count)
                     )
+                elif parsed.path == "/api/corridor/step":
+                    seconds = int(body.get("seconds", 1))
+                    self._send_json(200, session.step_corridor(seconds))
+                elif parsed.path == "/api/corridor/emergency":
+                    active = bool(body.get("active", True))
+                    axis = str(body.get("axis", "east_west"))
+                    self._send_json(
+                        200, session.set_corridor_emergency(active, axis)
+                    )
+                elif parsed.path == "/api/corridor/reset":
+                    self._send_json(200, session.reset_corridor())
+                elif parsed.path == "/api/detect":
+                    result = session.analyze_detection(
+                        image_base64=body.get("image_base64"),
+                        vehicle_count=body.get("vehicle_count"),
+                        direction=str(body.get("direction", "east")),
+                        apply_to_simulation=bool(
+                            body.get("apply_to_simulation", False)
+                        ),
+                    )
+                    self._send_json(200, result)
                 else:
                     self._send_json(404, {"error": "Not found"})
+            except ImportError as exc:
+                self._send_json(503, {"error": str(exc)})
             except (ValueError, json.JSONDecodeError) as exc:
                 self._send_json(400, {"error": str(exc)})
 
