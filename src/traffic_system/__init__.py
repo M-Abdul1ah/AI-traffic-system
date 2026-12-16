@@ -14,12 +14,19 @@ from .scenarios import (
     run_scenario,
 )
 from .corridor import CorridorSimulation
+from .rl import QLearningSignalController
+from .experiments import (
+    run_all_experiments,
+    run_benchmark_experiment,
+    train_q_learning,
+)
 
 __all__ = [
     "Vehicle",
     "Intersection",
     "SignalController",
     "AdaptiveSignalController",
+    "QLearningSignalController",
     "TrafficMetrics",
     "TrafficSimulation",
     "VehicleDetection",
@@ -34,4 +41,7 @@ __all__ = [
     "run_scenario",
     "compare_controllers",
     "CorridorSimulation",
+    "train_q_learning",
+    "run_benchmark_experiment",
+    "run_all_experiments",
 ]

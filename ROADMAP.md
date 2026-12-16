@@ -41,10 +41,10 @@ The project will prioritize learning, reproducible experiments, safety, and deve
 
 ## V4 — Experiments and AI Improvements
 
-- [ ] Design reproducible experiments.
-- [ ] Explore machine learning or reinforcement learning where justified.
-- [ ] Compare improvements against established baselines.
-- [ ] Record results and limitations.
+- [x] Design reproducible experiments.
+- [x] Explore machine learning or reinforcement learning where justified.
+- [x] Compare improvements against established baselines.
+- [x] Record results and limitations.
 
 ## Development Rules
 
